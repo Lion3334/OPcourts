@@ -4,6 +4,16 @@ import { HOURS, TICK_HOURS, hourLabel, valuesFor, runs, MEASURES } from '../weat
 const H = 132;                                   // chart height; the toggle column in index.css is placed against this
 const MG = { l: 28, t: 8, b: 22 };               // left, top and bottom margins; the right one depends on the measure
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const PILL_H = 16;
+
+// Width of a label in the chart's font, so each pill fits its text (a rough guess where there is no canvas, e.g. server-side).
+let ctx;
+function textWidth(t) {
+  if (typeof document === 'undefined') return t.length * 6;
+  ctx ??= document.createElement('canvas').getContext('2d');
+  ctx.font = '600 10.5px "Noto Sans", system-ui, sans-serif';
+  return ctx.measureText(t).width;
+}
 
 // Hourly chart for one measure. Hover (mouse) or tap and drag (touch) shows the exact values for an hour.
 function WeatherChart({ measure, day }) {
@@ -44,6 +54,7 @@ function WeatherChart({ measure, day }) {
   const plotW = W - m.l - m.r;
   const barW = Math.min(14, plotW / (HOURS.length - 1) * 0.62);
 
+  const bands = (def.bands ?? []).filter(b => b.from < y1).map(b => ({ ...b, ceil: Math.min(b.to, y1) }));
   const gridCount = Math.round((y1 - y0) / def.step);
   const grid = Array.from({ length: gridCount + 1 }, (_, k) => y0 + k * def.step);
 
@@ -74,16 +85,9 @@ function WeatherChart({ measure, day }) {
         onKeyDown={onKey}
       >
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-          {def.bands?.map(b => {
-            if (b.from >= y1) return null;
-            const top = Math.min(b.to, y1);
-            return (
-              <g key={b.label}>
-                <rect x={m.l} y={y(top)} width={plotW} height={y(b.from) - y(top)} fill={b.fill} />
-                <text x={W - m.r - 6} y={b.top ? y(top) + 13 : (y(top) + y(b.from)) / 2 + 3.5} textAnchor="end" fontSize="10.5" fontWeight="600" fill={b.color}>{b.label}</text>
-              </g>
-            );
-          })}
+          {bands.map(b => (
+            <rect key={b.label} x={m.l} y={y(b.ceil)} width={plotW} height={y(b.from) - y(b.ceil)} fill={b.fill} />
+          ))}
 
           {grid.map(v => (
             <g key={v}>
@@ -110,6 +114,19 @@ function WeatherChart({ measure, day }) {
               </g>
             );
           }))}
+
+          {/* Band labels sit on top as small pills, so the lines pass behind them. */}
+          {bands.map(b => {
+            const pw = textWidth(b.label) + 14;
+            const px = W - m.r - 4 - pw;
+            const cy = b.top ? y(b.ceil) + 3 + PILL_H / 2 : (y(b.ceil) + y(b.from)) / 2;
+            return (
+              <g key={b.label}>
+                <rect x={px} y={cy - PILL_H / 2} width={pw} height={PILL_H} rx={PILL_H / 2} fill="var(--card)" stroke="var(--line)" />
+                <text x={px + pw / 2} y={cy + 3.7} textAnchor="middle" fontSize="10.5" fontWeight="600" fill={b.color}>{b.label}</text>
+              </g>
+            );
+          })}
 
           {sel !== null && (
             <g>

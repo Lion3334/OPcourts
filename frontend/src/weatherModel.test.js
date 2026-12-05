@@ -51,7 +51,7 @@ test('wind plots sustained before gusts, on a fixed 0 to 25 axis', () => {
   const w = MEASURES.wind;
   assert.deepEqual(w.series.map(s => s.name), ['Sustained', 'Gusts']);
   assert.deepEqual(w.domain([99]), [0, 25]);
-  assert.equal(w.tick(25), '25+');
+  assert.equal(w.tick(25), '≥25');
   assert.equal(w.tick(20), 20);
   assert.deepEqual(w.bands.map(b => b.label), ['Junk Ball', 'Unplayable']);
 });

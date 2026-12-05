@@ -62,7 +62,7 @@ export const MEASURES = {
     ],
     domain: () => [0, 25],
     step: 5,
-    tick: v => (v >= 25 ? '25+' : v),
+    tick: v => (v >= 25 ? '≥25' : v),
     bands: [
       { from: 10, to: 15, label: 'Junk Ball', fill: 'var(--junk-fill)', color: 'var(--junk)' },
       { from: 15, to: Infinity, label: 'Unplayable', fill: 'var(--bad-fill)', color: 'var(--bad)', top: true },

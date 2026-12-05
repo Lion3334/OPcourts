@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import DatePicker from './components/DatePicker';
 import CourtCard from './components/CourtCard';
 import Share from './components/Share';
-import WeatherStatus from './components/WeatherStatus';
+import WeatherDetails from './components/WeatherDetails';
 import { sideHours, reserved, longDate, shiftDate, ago } from './availability';
-import { fetchWeather } from './weather';
+import { fetchNws } from './nws';
 import { startScene } from './scene';
 
 const PORTAL = 'https://anc.apm.activecommunities.com/santamonicarecreation/reservation/landing';
@@ -42,7 +42,7 @@ function App() {
   }, []);
 
   // The forecast is a bonus: if it fails the page just goes without the weather box.
-  useEffect(() => { fetchWeather().then(setWeather).catch(() => setWeather('error')); }, []);
+  useEffect(() => { fetchNws().then(setWeather).catch(() => setWeather('error')); }, []);
 
   // Keeps "Last updated" right while the page stays open.
   useEffect(() => {
@@ -87,7 +87,7 @@ function App() {
       <>
         <DatePicker selected={day} first={first} last={last} onChange={setSelected} />
         <main style={{ display: 'flex', flexDirection: 'column', gap: 22, '--n': lines }}>
-          <WeatherStatus weather={weather} day={day} />
+          <WeatherDetails forecast={weather} day={day} />
           {day > last ? (
             <div className="later">
               <p><strong>This site shows the next two weeks, through {longDate(last, { month: 'long', day: 'numeric' })}.</strong></p>

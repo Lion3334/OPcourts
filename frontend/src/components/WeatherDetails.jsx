@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import WeatherChart from './WeatherChart';
+import { MEASURES, hasForecast } from '../weatherModel';
+
+const Icon = ({ children }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+
+const ICONS = {
+  temp: <Icon><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z" /><path d="M12 9v7" /></Icon>,
+  wind: <Icon><path d="M3 9h10.5a2.5 2.5 0 1 0-2.4-3.2" /><path d="M3 14h14a2.5 2.5 0 1 1-2.4 3.2" /><path d="M3 19h6" /></Icon>,
+  rain: <Icon><path d="M7 15.5h9.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 7.4 9.2 3.2 3.2 0 0 0 7 15.5z" /><path d="M8.5 18.5l-.9 2M12.5 18.5l-.9 2M16.5 18.5l-.9 2" /></Icon>,
+};
+
+// "Weather Details" dropdown (closed by default) holding the hourly chart for the selected day.
+// forecast: null while loading, 'error' if NWS couldn't be reached, else { days } from nws.js.
+function WeatherDetails({ forecast, day }) {
+  const [measure, setMeasure] = useState('temp');
+
+  if (forecast === 'error') return null;                              // no forecast is better than a broken box
+  if (!forecast) return <div className="wxd-hold" aria-hidden="true" />;   // keeps the courts from jumping when it arrives
+
+  const dayData = forecast.days[day];
+  const ok = hasForecast(dayData);
+  const def = MEASURES[measure];
+  const legend = def.series.filter(s => !s.hidden);
+
+  return (
+    <details className="wxd">
+      <summary>
+        Weather Details
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
+      </summary>
+
+      {ok ? (
+        <div className="wx-wrap">
+          <div className="wx-rail" role="radiogroup" aria-label="Weather measure">
+            {Object.entries(MEASURES).map(([key, m]) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={key === measure}
+                aria-label={m.label}
+                title={m.label}
+                onClick={() => setMeasure(key)}
+              >
+                {ICONS[key]}
+              </button>
+            ))}
+          </div>
+          <div className="wx-card">
+            <div className="wx-legend">
+              {legend.length > 1 && legend.map(s => (
+                <span key={s.key}><em className={s.bar ? 'bar' : ''} style={{ background: s.color }} />{s.name}</span>
+              ))}
+            </div>
+            <WeatherChart measure={measure} day={dayData} />
+          </div>
+        </div>
+      ) : (
+        <p className="wx-none">No forecast yet for this day. The National Weather Service forecasts about a week ahead.</p>
+      )}
+    </details>
+  );
+}
+
+export default WeatherDetails;

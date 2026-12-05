@@ -4,6 +4,9 @@
   --accent: #1f6f8b; --accent-soft: #e1eef1;
   --ok: #2f7d4f; --ok-soft: #e5f1e6; --res: #8a7a66; --res-soft: #f3eadb;
   --warn: #b7791f; --warn-soft: #f7e9c8;
+  --junk: #7a6000; --junk-fill: rgb(235 195 15 / .24);
+  --bad: #a13a28; --bad-fill: rgb(178 62 44 / .135);
+  --rainbar: #3d8f78;
   --shadow: 0 1px 2px rgb(60 40 10 / .05), 0 6px 16px rgb(60 40 10 / .07);
   color-scheme: light;
 }
@@ -71,20 +74,37 @@ section { display: flex; flex-direction: column; gap: 12px; }
 .court.ok .spark path.line { stroke: var(--ok); }
 .court.res .spark path.line { stroke: var(--accent); }
 
-/* Weather box: three time blocks; a block that trips a threshold gets a warm tint, top bar and a text badge */
-.wx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
-.wx.loading { min-height: 118px; }
-.wx-b { min-width: 0; padding: 10px 10px 12px; box-shadow: inset 0 3px 0 transparent; }
-.wx-b + .wx-b { border-left: 1px solid var(--line); }
-.wx-b.flag { background: var(--warn-soft); box-shadow: inset 0 3px 0 var(--warn); }
-.wx-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-.wx-lbl { font: 600 12px/1.2 var(--font); color: var(--muted); }
-.wx-ico { flex: none; width: 22px; height: 22px; color: var(--accent); }
-.wx-ico svg { width: 100%; height: 100%; display: block; }
-.wx-temp { margin-top: 6px; font: 700 17px/1.1 var(--font); letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wx-meta { margin-top: 5px; display: flex; flex-direction: column; font: 12px/16px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
-.wx-flags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; }
-.wx-flags span { font: 700 10.5px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--warn); background: var(--card); border: 1px solid var(--warn); border-radius: 6px; padding: 3px 5px; }
+/* Weather Details: a dropdown, closed by default. When open, the toggle icons hang outside the card on its left. */
+.wxd { display: flex; flex-direction: column; gap: 12px; margin-top: -12px; }   /* pulls the 44px tap row up toward the date picker */
+.wxd:not([open]) { margin-bottom: -12px; }                                      /* and down toward the courts while closed */
+.wxd-hold { height: 44px; margin: -12px 0; }                                    /* same space while the forecast loads, so the courts don't jump */
+.wxd > summary { align-self: center; list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; min-height: 44px; border-radius: 8px; font: 600 14px var(--font); color: var(--fg); user-select: none; }
+.wxd > summary::-webkit-details-marker { display: none; }
+.wxd > summary svg { width: 16px; height: 16px; color: var(--muted); transition: transform .18s; }
+.wxd[open] > summary svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .wxd > summary svg { transition: none; } }
+.wx-none { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+.wx-wrap { position: relative; padding-left: 52px; }
+/* top lines the middle of the icon column up with the middle of the chart's y axis (card padding + legend row + chart margins) */
+.wx-rail { position: absolute; left: 0; top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.wx-rail button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--muted); cursor: pointer; box-shadow: var(--shadow); }
+.wx-rail button svg { width: 22px; height: 22px; }
+.wx-rail button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); }
+
+.wx-card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.wx-legend { display: flex; justify-content: center; gap: 14px; min-height: 16px; font: 500 12px var(--font); color: var(--muted); }
+.wx-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.wx-legend em { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.wx-legend em.bar { width: 9px; height: 9px; opacity: .7; }
+.wx-plot { position: relative; }
+.wx-chart { width: 100%; height: 132px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.wx-chart svg { display: block; }
+.wx-tip { position: absolute; top: 6px; z-index: 2; pointer-events: none; white-space: nowrap; background: var(--fg); color: var(--card); border-radius: 8px; padding: 6px 9px; font: 500 12px/1.35 var(--font); font-variant-numeric: tabular-nums; box-shadow: var(--shadow); }
+.wx-tip-h { font-weight: 700; opacity: .8; margin-bottom: 1px; }
+.wx-tip-r { display: flex; align-items: center; gap: 6px; }
+.wx-tip-r i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.wx-tip-r b { font-weight: 700; margin-left: auto; padding-left: 10px; }
 
 .later { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .later p { margin: 0; }
@@ -108,10 +128,6 @@ footer p { margin: 0; }
   .court .hrs { font-size: 8.5px; }
   .court .ico svg { width: 13px; height: 13px; }
   .court .times { font-size: 11px; }
-  .wx-b { padding: 9px 7px 10px; }
-  .wx-ico { width: 20px; height: 20px; }
-  .wx-temp { font-size: 15px; }
-  .wx-meta { font-size: 11px; }
 }
 @media (max-width: 384px) { .updated { font-size: 12px; } }
 @media (max-width: 367px) { header h1 { font-size: 28px; } .updated { font-size: 11px; } }

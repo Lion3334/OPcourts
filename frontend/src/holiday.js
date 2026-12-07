@@ -5,7 +5,7 @@
 // The beach scene (scene.js) adds the Christmas lights and the snow on palms, towers and Perry's.
 
 // Each piece can be switched off on its own (the preview page uses this).
-export const holiday = { snow: true, drifts: true, lights: true, santa: true };
+export const holiday = { snow: true, drifts: true, lights: true, santa: true, cooldownMin: 10 };
 
 // Shown from December 1 through January 6, or any time with ?holiday in the address.
 export const isSeason = () => {
@@ -162,12 +162,23 @@ export function startHoliday(sky, piles, wrap) {
   }
   flyNow = fly;
 
-  // Santa shows up at a random time for each visitor: soon after arriving the first time in a while, then every minute or two.
+  // Santa flies 5 seconds after the page opens, or at the first tap on the date picker or Weather Details, whichever comes first.
+  // A visitor who saw him in the last 10 minutes skips that and gets him a minute or two later instead,
+  // and after any flight he comes back only every minute and a half to three minutes while the page stays open.
+  const TAPPED = '.picker, .wxd > summary';
+  function onTap(e) { if (e.target.closest?.(TAPPED)) { removeEventListener('pointerdown', onTap, true); clearTimeout(timer); fly(); schedule(false); } }
   function schedule(first) {
+    clearTimeout(timer);
     let seen = 0; try { seen = Number(localStorage.getItem('opSantaSeen')) || 0; } catch { /* ignore */ }
-    const recent = Date.now() - seen < 10 * 60 * 1000;
-    const delay = first ? (recent ? 60 + Math.random() * 60 : 10 + Math.random() * 15) : 70 + Math.random() * 80;
-    timer = setTimeout(() => { if (!document.hidden) fly(); schedule(false); }, delay * 1000);
+    const recent = Date.now() - seen < holiday.cooldownMin * 60 * 1000;
+    let delay;
+    if (first && !recent) { delay = 5; addEventListener('pointerdown', onTap, true); }
+    else delay = first ? 60 + Math.random() * 60 : 90 + Math.random() * 90;
+    timer = setTimeout(() => {
+      removeEventListener('pointerdown', onTap, true);
+      if (!document.hidden) fly();
+      schedule(false);
+    }, delay * 1000);
   }
 
   // ----- snow piled on court cards (page-sized, scrolls with the page) -----
@@ -219,5 +230,5 @@ export function startHoliday(sky, piles, wrap) {
   sizeSky(); redraw();
   if (!reduce) { raf = requestAnimationFrame(frame); schedule(true); }
   else holiday.snow = holiday.santa = false;
-  return () => { removeEventListener('resize', onResize); ro.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); clearTimeout(timer); };
+  return () => { removeEventListener('resize', onResize); ro.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); clearTimeout(timer); removeEventListener('pointerdown', onTap, true); };
 }

@@ -141,7 +141,7 @@ function App() {
         </header>
         {content}
         <footer>
-          <p>Data comes from the <a href={PORTAL} target="_blank" rel="noopener noreferrer">Santa Monica Recreation portal</a>.</p>
+          <p>Data source: <a href={PORTAL} target="_blank" rel="noopener noreferrer">Santa Monica Rec portal</a></p>
         </footer>
       </div>
 

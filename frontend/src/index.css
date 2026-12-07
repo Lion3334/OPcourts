@@ -115,7 +115,7 @@ section { display: flex; flex-direction: column; gap: 12px; }
 a { color: var(--accent); }
 
 footer { text-align: center; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
-footer p { margin: 0; }
+footer p { margin: 0; font-style: italic; }
 
 @media (max-width: 440px) {
   /* title lines up with the top of the code */

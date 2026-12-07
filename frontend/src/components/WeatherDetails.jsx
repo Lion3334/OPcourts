@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { track } from '@vercel/analytics';
 import WeatherChart from './WeatherChart';
 import { MEASURES, hasForecast } from '../weatherModel';
 
@@ -12,6 +13,7 @@ const ICONS = {
   rain: <Icon><path d="M7 15.5h9.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 7.4 9.2 3.2 3.2 0 0 0 7 15.5z" /><path d="M8.5 18.5l-.9 2M12.5 18.5l-.9 2M16.5 18.5l-.9 2" /></Icon>,
 };
 
+// Counts (Vercel Analytics, no cookies): weather_opened when the dropdown opens, weather_temp / weather_wind / weather_rain when a type is picked.
 // "Weather Details" dropdown (closed by default) holding the hourly chart for the selected day.
 // forecast: null while loading, 'error' if NWS couldn't be reached, else { days } from nws.js.
 function WeatherDetails({ forecast, day }) {
@@ -26,7 +28,7 @@ function WeatherDetails({ forecast, day }) {
   const legend = def.series.filter(s => !s.hidden);
 
   return (
-    <details className="wxd">
+    <details className="wxd" onToggle={e => e.currentTarget.open && track('weather_opened')}>
       <summary>
         Weather Details
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
@@ -43,7 +45,7 @@ function WeatherDetails({ forecast, day }) {
                 aria-checked={key === measure}
                 aria-label={m.label}
                 title={m.label}
-                onClick={() => setMeasure(key)}
+                onClick={() => { if (key !== measure) track(`weather_${key}`); setMeasure(key); }}
               >
                 {ICONS[key]}
               </button>

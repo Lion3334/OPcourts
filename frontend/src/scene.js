@@ -258,6 +258,21 @@ export function startScene(canvas, scene, wrap) {
       for (let i = 3; i < 19; i++) put(x0 + tw - 1 - i, y0 + th, C.shadow);
       sprite(holiday.drifts ? TOWER_SNOW : TOWER, TP, x0, y0);
     }
+    // With no room for the strip of palms by the path (phones and narrow windows), two palms stand in the open sand
+    // to the right of #15 and #1, mirroring the towers on the left of #16 and #2.
+    if (proom < pw + 2) {
+      let n = 0;
+      for (const id of ['North15', 'North1']) {
+        const cell = document.querySelector(`[data-court="${id}"]`);
+        if (!cell) continue;
+        const c = cell.getBoundingClientRect(), g = cell.parentElement.getBoundingClientRect();
+        if (g.right - c.right < (pw + 2) * P) continue;
+        const x0 = Math.round(((g.right + c.right) / 2) / P - pw / 2), y0 = Math.round(((c.top + c.bottom) / 2 + scrollY) / P - ph / 2);
+        for (let sx = 3; sx < 12; sx++) put(x0 + sx, y0 + ph, C.shadow);
+        sprite(holiday.drifts ? PALM_SNOW : PALM, PP, x0, y0);
+        if (holiday.lights) lights(x0, y0, n++);
+      }
+    }
     ctx.putImageData(img, 0, 0);
 
     // Christmas lights: a string spiralling up the trunk and along the fronds, twinkling in turn.

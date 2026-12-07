@@ -2,6 +2,8 @@
 // running path, bike path (with lane icons and moving people), grass and Perry's Cafe.
 // It reads court positions from the page ([data-court] cells) so its landmarks line up with the cards.
 
+import { holiday } from './holiday';
+
 export function startScene(canvas, scene, wrap) {
   let P = 4; // one art pixel = 4 screen pixels (2 on narrower screens, so small strips still have room for detail)
   const ctx = canvas.getContext('2d');
@@ -120,10 +122,23 @@ export function startScene(canvas, scene, wrap) {
     '.......tT......',
     '......TTtt.....',
   ];
-  const PP = { G: hex('#4f9a3c'), g: hex('#2f6e2a'), c: hex('#7a4a22'), T: hex('#a57a4c'), t: hex('#7d5a36') };
-  const TP = { B: hex('#5aaedb'), W: hex('#8fd0f0'), K: hex('#3a86b4'), D: hex('#6fbde6'), T: hex('#7cc6ea') };
+  const SNOW = hex('#fbfdff'), SNOW2 = hex('#dbe8f2');
+  const PP = { G: hex('#4f9a3c'), g: hex('#2f6e2a'), c: hex('#7a4a22'), T: hex('#a57a4c'), t: hex('#7d5a36'), '*': SNOW };
+  const TP = { B: hex('#5aaedb'), W: hex('#8fd0f0'), K: hex('#3a86b4'), D: hex('#6fbde6'), T: hex('#7cc6ea'), '*': SNOW };
+  const BULBS = ['#ff4d4d', '#ffd84d', '#52e07a', '#4db8ff'].map(hex);
+  // Snow settles on every part of a sprite that faces up, a little thicker in places.
+  const snowify = rows => {
+    const out = rows.map(r => [...r]);
+    rows.forEach((row, cy) => [...row].forEach((ch, cx) => {
+      if (ch === '.' || (cy > 0 && rows[cy - 1][cx] !== '.')) return;
+      out[cy][cx] = '*';
+      if (cy + 1 < rows.length && rows[cy + 1][cx] !== '.' && rnd(cx * 7, cy * 13) > .5) out[cy + 1][cx] = '*';
+    }));
+    return out.map(r => r.join(''));
+  };
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   const rnd = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const PALM_SNOW = snowify(PALM), TOWER_SNOW = snowify(TOWER);
 
   let W, H, img, t = 0, frame = 0, people = [];
   const gap = px => Math.round(px / P); // keep spacing the same on screen whatever the pixel size
@@ -190,6 +205,13 @@ export function startScene(canvas, scene, wrap) {
         const edge = y === top || x === gx0 || x === gx1;
         put(x, y, edge ? C.outline : y >= split - 3 ? C.awning : (x - gx0) % 9 === 0 ? C.roofSeam : rnd(x, y) > .985 ? C.vent : C.roof);
       }
+      if (holiday.drifts) {
+        // snow on the roof: a drift along the top edge and patches across it
+        for (let y = top + 1; y < split - 3; y++) for (let x = gx0 + 1; x < gx1; x++) {
+          const lump = rnd(x >> 3, y >> 3) * .7 + rnd(x >> 1, y >> 1) * .5 > .72, ridge = y <= top + 2 && rnd(x >> 1, y) > .1;
+          if (ridge || lump) put(x, y, rnd(x, y + 3) > .9 ? SNOW2 : SNOW);
+        }
+      }
       // vertical sign on the building's left edge (the side facing the bike path), reading top to bottom
       const sx = gx0 + 1, sy = top + Math.max(2, Math.round((split - 3 - top - sh) / 2));
       for (let y = sy; y < sy + sh; y++) for (let x = sx; x < sx + sw; x++) put(x, y, y === sy || y === sy + sh - 1 || x === sx || x === sx + sw - 1 ? C.outline : C.sign);
@@ -199,7 +221,7 @@ export function startScene(canvas, scene, wrap) {
       for (let row = 0, uy = split + 3; uy + 9 < bot - 1; row++, uy += 8) {
         for (let ux = gx0 + 2 + (row % 2) * 5; ux + 9 <= gx1 - 1; ux += 10) {
           UMBRELLA.forEach((line, cy) => [...line].forEach((ch, cx) => { if (ch !== '.') put(ux + cx + 2, uy + cy + 2, C.umbShadow); }));
-          UMBRELLA.forEach((line, cy) => [...line].forEach((ch, cx) => { if (ch !== '.') put(ux + cx, uy + cy, ch === 'r' ? C.umbEdge : ch === 'h' ? C.umbHi : ch === 'p' ? C.umbPole : C.umb); }));
+          UMBRELLA.forEach((line, cy) => [...line].forEach((ch, cx) => { if (ch !== '.') put(ux + cx, uy + cy, holiday.drifts && cy <= 2 && rnd(ux + cx, uy + cy) > .22 ? SNOW : ch === 'r' ? C.umbEdge : ch === 'h' ? C.umbHi : ch === 'p' ? C.umbPole : C.umb); }));
         }
       }
     }
@@ -220,7 +242,8 @@ export function startScene(canvas, scene, wrap) {
       for (let i = 0, y0 = gap(32); y0 + ph < H; i++, y0 += gap(232)) {
         const x0 = Math.round(k.palms + (proom - pw) / 2 + (i % 2 ? 2 : -2));
         for (let sx = 3; sx < 12; sx++) put(x0 + sx, y0 + ph, C.shadow);
-        sprite(PALM, PP, x0, y0);
+        sprite(holiday.drifts ? PALM_SNOW : PALM, PP, x0, y0);
+        if (holiday.lights) lights(x0, y0, i);
       }
     }
     // Two towers in the open sand beside the rows of two: left of #16 (below the date, above #14)
@@ -233,9 +256,29 @@ export function startScene(canvas, scene, wrap) {
       if (c.left - g.left < (tw + 2) * P) continue;
       const x0 = Math.round(((g.left + c.left) / 2) / P - tw / 2), y0 = Math.round(((c.top + c.bottom) / 2 + scrollY) / P - th / 2);
       for (let i = 3; i < 19; i++) put(x0 + tw - 1 - i, y0 + th, C.shadow);
-      sprite(TOWER, TP, x0, y0);
+      sprite(holiday.drifts ? TOWER_SNOW : TOWER, TP, x0, y0);
     }
     ctx.putImageData(img, 0, 0);
+
+    // Christmas lights: a string spiralling up the trunk and along the fronds, twinkling in turn.
+    function lights(x0, y0, n) {
+      const bulb = (x, y, k) => {
+        const on = (k + (frame >> 2)) % 4, c = BULBS[on];
+        if ((k * 3 + (frame >> 1)) % 7 === 0) return;                       // one in a while blinks off
+        put(x0 + x, y0 + y, c);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {        // soft glow on the neighbours
+          const i = ((y0 + y + dy) * W + (x0 + x + dx)) * 4;
+          if (x0 + x + dx < 0 || y0 + y + dy < 0 || i < 0 || i >= d.length) continue;
+          d[i] = d[i] * .72 + c[0] * .28; d[i + 1] = d[i + 1] * .72 + c[1] * .28; d[i + 2] = d[i + 2] * .72 + c[2] * .28;
+        }
+      };
+      let k = n;
+      for (let r = 7; r <= 16; r += 2) {                                    // trunk spiral, swinging left and right of the trunk
+        const left = (r >= 9 && r <= 12) || r === 16 ? 6 : 7;
+        bulb(((r >> 1) & 1) ? left - 1 : left + 2, r, k++);
+      }
+      for (const [x, y] of [[0, 3], [2, 4], [12, 3], [14, 4], [7, 0]]) bulb(x, y, k++);   // a few along the fronds
+    }
 
     // Draws a sprite with a 1-pixel dark outline, 8-bit style.
     function sprite(rows, pal, x0, y0) {

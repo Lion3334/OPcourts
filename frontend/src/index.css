@@ -17,6 +17,10 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font); font-s
 :root { --side: max(20px, calc((100vw - 640px) / 2)); --side-r: max(44px, calc((100vw - 640px) / 2)); }
 .scene { position: absolute; left: 0; top: 0; width: 100%; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg); }
 .scene canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* December: snow piled on the court cards (scrolls with the page) and snowfall plus Santa (fixed to the screen), both above the content and untouchable */
+.piles { position: absolute; left: 0; top: 0; width: 100%; z-index: 4; overflow: hidden; pointer-events: none; }
+.sky { position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+.piles canvas, .sky canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 
 .wrap { max-width: 600px; margin: 0 auto; padding-left: max(16px, calc(var(--side) + 8px)); padding-right: max(16px, calc(var(--side-r) + 8px)); padding-block: 24px 48px; display: flex; flex-direction: column; gap: 22px; }
 

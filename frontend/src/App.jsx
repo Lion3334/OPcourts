@@ -6,6 +6,7 @@ import WeatherDetails from './components/WeatherDetails';
 import { sideHours, reserved, longDate, shiftDate, ago } from './availability';
 import { fetchNws } from './nws';
 import { startScene } from './scene';
+import { startHoliday, isSeason } from './holiday';
 
 const PORTAL = 'https://anc.apm.activecommunities.com/santamonicarecreation/reservation/landing';
 
@@ -29,7 +30,7 @@ function App() {
   const [selected, setSelected] = useState(dateFromUrl);
   const [weather, setWeather] = useState(null);
   const [now, setNow] = useState(Date.now);
-  const sceneRef = useRef(null), canvasRef = useRef(null), wrapRef = useRef(null);
+  const sceneRef = useRef(null), canvasRef = useRef(null), wrapRef = useRef(null), skyRef = useRef(null), pilesRef = useRef(null);
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/courts.json`, { cache: 'no-cache' })
@@ -59,6 +60,7 @@ function App() {
   }, [selected]);
 
   useEffect(() => startScene(canvasRef.current, sceneRef.current, wrapRef.current), []);
+  useEffect(() => (isSeason() ? startHoliday(skyRef.current, pilesRef.current, wrapRef.current) : undefined), []);
 
   let content, updated = null;
   if (error) {
@@ -142,6 +144,13 @@ function App() {
           <p>Data comes from the <a href={PORTAL} target="_blank" rel="noopener noreferrer">Santa Monica Recreation portal</a>.</p>
         </footer>
       </div>
+
+      {isSeason() && (
+        <>
+          <div className="piles" aria-hidden="true"><canvas ref={pilesRef} /></div>
+          <div className="sky" aria-hidden="true"><canvas ref={skyRef} /></div>
+        </>
+      )}
     </>
   );
 }

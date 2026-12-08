@@ -131,7 +131,7 @@ function App() {
 
       <div className="scene" ref={sceneRef} aria-hidden="true"><canvas ref={canvasRef} /></div>
 
-      <div className="wrap" ref={wrapRef}>
+      <div className={`wrap${isSeason() ? ' xmas' : ''}`} ref={wrapRef}>
         <header>
           <div>
             <h1>OP Court Availability</h1>

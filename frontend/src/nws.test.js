@@ -66,3 +66,13 @@ test('a unit change at NWS is rejected, not guessed at', () => {
   p.windSpeed.uom = 'wmoUnit:m_s-1';
   assert.throws(() => toHourly(p), /windSpeed/);
 });
+
+test('sky cover comes through as a percent, and is optional', () => {
+  const props = fixture();
+  assert.equal(toHourly(props)['2026-12-05'][12].sky, null);   // the trimmed sample has no cloud cover
+  props.skyCover = { uom: 'wmoUnit:percent', values: [{ validTime: '2026-12-05T18:00:00+00:00/PT3H', value: 35 }] };
+  const day = toHourly(props)['2026-12-05'];
+  assert.deepEqual([day[10].sky, day[12].sky, day[13].sky], [35, 35, null]);   // 18:00Z is 10a Pacific
+  props.skyCover.uom = 'wmoUnit:ratio';
+  assert.throws(() => toHourly(props), /skyCover/);
+});

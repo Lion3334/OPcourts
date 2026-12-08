@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOURS, hourLabel, valuesFor, hasForecast, runs, tempDomain, rainTop, MEASURES } from './weatherModel.js';
+import { HOURS, hourLabel, valuesFor, hasForecast, runs, tempDomain, rainTop, MEASURES, summarize } from './weatherModel.js';
 
 test('hours read like the court timelines', () => {
   assert.deepEqual([6, 7, 11, 12, 13, 17, 19].map(hourLabel), ['6a', '7a', '11a', '12p', '1p', '5p', '7p']);
@@ -54,4 +54,23 @@ test('wind plots sustained before gusts, on a fixed 0 to 25 axis', () => {
   assert.equal(w.tick(25), '≥25');
   assert.equal(w.tick(20), 20);
   assert.deepEqual(w.bands.map(b => b.label), ['Junk Ball', 'Unplayable']);
+});
+
+test('summary gives the day high and low, rounded', () => {
+  const day = { 6: { temp: 48.4 }, 12: { temp: 65.6 }, 19: { temp: 60 } };
+  assert.deepEqual(summarize(day), { hi: 66, lo: 48, cond: null });   // no cloud data, so no condition
+  assert.equal(summarize({ 18: { temp: 60 } }), null);
+  assert.equal(summarize(undefined), null);
+});
+
+test('summary condition: rain, then wind, then sky cover', () => {
+  const mk = (extra, sky) => Object.fromEntries([6, 9, 12, 15].map(h => [h, { temp: 60, prob: 0, gust: 5, sky, ...extra(h) }]));
+  assert.equal(summarize(mk(h => (h === 12 ? { prob: 40 } : {}), 10)).cond, 'rain');
+  assert.equal(summarize(mk(h => (h === 12 ? { prob: 39 } : {}), 10)).cond, 'sun');
+  assert.equal(summarize(mk(h => (h === 9 ? { gust: 15 } : {}), 10)).cond, 'wind');
+  assert.equal(summarize(mk(h => (h === 9 ? { gust: 15, prob: 50 } : {}), 10)).cond, 'rain');   // rain wins over wind
+  assert.equal(summarize(mk(() => ({}), 24)).cond, 'sun');
+  assert.equal(summarize(mk(() => ({}), 25)).cond, 'partly');
+  assert.equal(summarize(mk(() => ({}), 59)).cond, 'partly');
+  assert.equal(summarize(mk(() => ({}), 60)).cond, 'cloud');
 });

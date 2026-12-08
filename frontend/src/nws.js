@@ -47,14 +47,16 @@ function checkUnits(props) {
   }
 }
 
-// -> { 'YYYY-MM-DD': { 6: { temp, wind, gust, prob, rain }, 7: {...}, ... } } in Pacific time.
-// temp °F, wind and gust mph, prob % chance, rain inches in that hour (a block's total spread evenly across its hours).
+// -> { 'YYYY-MM-DD': { 6: { temp, wind, gust, prob, rain, sky }, 7: {...}, ... } } in Pacific time.
+// temp °F, wind and gust mph, prob % chance, sky % cloud cover, rain inches in that hour (a block's total spread evenly across its hours).
 export function toHourly(props) {
   checkUnits(props);
+  if (props.skyCover && props.skyCover.uom !== 'wmoUnit:percent') throw new Error(`NWS skyCover is in ${props.skyCover.uom}, expected wmoUnit:percent`);
   const temp = expand(props.temperature);
   const wind = expand(props.windSpeed);
   const gust = expand(props.windGust);
   const prob = expand(props.probabilityOfPrecipitation);
+  const sky = expand(props.skyCover);
   const rain = expand(props.quantitativePrecipitation, (v, h) => v / h);
   const days = {};
   for (const t of temp.keys()) {   // temperature tells us which hours the forecast covers
@@ -64,6 +66,7 @@ export function toHourly(props) {
       wind: orNull(wind.get(t), v => round1(v / 1.609344)),
       gust: orNull(gust.get(t), v => round1(v / 1.609344)),
       prob: prob.get(t) ?? null,
+      sky: sky.get(t) ?? null,
       rain: orNull(rain.get(t), v => round2(v / 25.4)),
     };
   }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { track } from '@vercel/analytics';
 import WeatherChart from './WeatherChart';
-import { MEASURES, hasForecast } from '../weatherModel';
+import ConditionIcon from './ConditionIcon';
+import { MEASURES, hasForecast, summarize, CONDITIONS } from '../weatherModel';
 
 const Icon = ({ children }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -24,14 +25,27 @@ function WeatherDetails({ forecast, day }) {
 
   const dayData = forecast.days[day];
   const ok = hasForecast(dayData);
+  const sum = summarize(dayData);
   const def = MEASURES[measure];
   const legend = def.series.filter(s => !s.hidden);
 
   return (
     <details className="wxd" onToggle={e => e.currentTarget.open && track('weather_opened')}>
-      <summary>
-        Weather Details
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
+      <summary aria-label={sum ? `Weather Detail. ${sum.cond ? CONDITIONS[sum.cond] + ', ' : ''}high ${sum.hi}, low ${sum.lo}` : 'Weather Detail'}>
+        {sum && (
+          <>
+            <span className="wxd-sum" aria-hidden="true">
+              {sum.cond && <ConditionIcon cond={sum.cond} />}
+              <span>H {sum.hi}°</span>
+              <span className="lo">L {sum.lo}°</span>
+            </span>
+            <span className="wxd-sep" aria-hidden="true" />
+          </>
+        )}
+        <span className="wxd-lbl">
+          Weather Detail
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
+        </span>
       </summary>
 
       {ok ? (

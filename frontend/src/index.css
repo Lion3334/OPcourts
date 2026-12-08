@@ -7,6 +7,7 @@
   --junk: #7a6000; --junk-fill: rgb(235 195 15 / .24);
   --bad: #a13a28; --bad-fill: rgb(178 62 44 / .135);
   --rainbar: #3d8f78;
+  --sun: #f2b21c; --sunray: #d9930a; --cl: #d6e1ea; --clline: #7f99ac; --rainblue: #3a86b4;
   --shadow: 0 1px 2px rgb(60 40 10 / .05), 0 6px 16px rgb(60 40 10 / .07);
   color-scheme: light;
 }
@@ -84,11 +85,22 @@ section { display: flex; flex-direction: column; gap: 12px; }
 .wxd { display: flex; flex-direction: column; gap: 12px; margin-top: -12px; }   /* pulls the 44px tap row up toward the date picker */
 .wxd:not([open]) { margin-bottom: -12px; }                                      /* and down toward the courts while closed */
 .wxd-hold { height: 44px; margin: -12px 0; }                                    /* same space while the forecast loads, so the courts don't jump */
-.wxd > summary { align-self: center; list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; min-height: 44px; border-radius: 8px; font: 600 14px var(--font); color: var(--fg); user-select: none; }
+.wxd > summary { align-self: center; list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; padding: 0 8px; min-height: 44px; border-radius: 8px; font: 600 14px var(--font); color: var(--fg); user-select: none; }
 .wxd > summary::-webkit-details-marker { display: none; }
-.wxd > summary svg { width: 16px; height: 16px; color: var(--muted); transition: transform .18s; }
-.wxd[open] > summary svg { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .wxd > summary svg { transition: none; } }
+/* the day's condition icon with high and low, then the label, all one tap target */
+.wxd-sum { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wxd-sum .lo { color: var(--muted); font-weight: 500; }
+.wxd-sep { width: 1px; height: 18px; background: var(--line); }
+.wxd-lbl { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.wxd-lbl svg { width: 16px; height: 16px; color: var(--muted); transition: transform .18s; }
+.wxd[open] .wxd-lbl svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .wxd-lbl svg { transition: none; } }
+.wi { width: 26px; height: 26px; flex: none; display: block; }
+.wi-sun { fill: var(--sun); stroke: var(--sunray); stroke-width: 1.2; }
+.wi-ray { fill: none; stroke: var(--sunray); stroke-width: 1.8; stroke-linecap: round; }
+.wi-cl { fill: var(--cl); stroke: var(--clline); stroke-width: 1.5; stroke-linejoin: round; }
+.wi-drop { fill: none; stroke: var(--rainblue); stroke-width: 2; stroke-linecap: round; }
+.wi-wd { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wx-none { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 
 .wx-wrap { position: relative; padding-left: 52px; }

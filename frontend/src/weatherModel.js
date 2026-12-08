@@ -81,3 +81,22 @@ export const MEASURES = {
     right: vals => ({ max: rainTop(vals), tick: trim }),
   },
 };
+
+// The one-glance summary beside "Weather Detail": the day's high and low (6a to 7p) and one condition.
+// Rain beats wind, wind beats sky: rain if the chance reaches 40%; windy if gusts reach 15 mph (the Unplayable line);
+// otherwise by average cloud cover: sunny under 25%, partly cloudy under 60%, cloudy above. Without cloud data there is no condition.
+export const CONDITIONS = { sun: 'Sunny', partly: 'Partly cloudy', cloud: 'Cloudy', rain: 'Rain', wind: 'Windy' };
+export function summarize(day) {
+  const temps = present(valuesFor(day, 'temp'));
+  if (temps.length < 2) return null;
+  const peak = key => Math.max(-Infinity, ...present(valuesFor(day, key)));
+  const sky = present(valuesFor(day, 'sky'));
+  let cond = null;
+  if (peak('prob') >= 40) cond = 'rain';
+  else if (peak('gust') >= 15) cond = 'wind';
+  else if (sky.length) {
+    const avg = sky.reduce((a, b) => a + b, 0) / sky.length;
+    cond = avg < 25 ? 'sun' : avg < 60 ? 'partly' : 'cloud';
+  }
+  return { hi: Math.round(Math.max(...temps)), lo: Math.round(Math.min(...temps)), cond };
+}
